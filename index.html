@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>승평 아카이브 — 음악·창작 / 생활·안전 교육자료</title>
+<meta name="description" content="승평중학교 음악·창작과 생활·안전 교육자료 네 편을 한 화면에서 바로 재생합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── 토큰 ───────────────────────────────────────────── */
+:root{
+  --ink:#0E1F1E;
+  --ink-2:#14302D;
+  --ink-3:#1B4340;
+  --glass:rgba(18,42,40,.90);
+  --paper:#E9F1EC;
+  --muted:#7C9B97;
+  --line:rgba(233,241,236,.13);
+  --music:#57D9B4;
+  --safety:#F0A93B;
+  --accent:var(--muted);
+  --serif:'Gowun Batang',serif;
+  --sans:'IBM Plex Sans KR',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{
+  background:var(--ink);color:var(--paper);
+  font-family:var(--sans);font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.09em;text-transform:uppercase}
+
+/* ── 앱: 무대는 화면 전체, 버튼은 그 위에 얹힌다 ───── */
+.app{
+  --pt:54px; --pb:48px; --pl:224px;   /* 버튼이 보일 때 확보하는 여백 */
+  position:fixed;inset:0;
+}
+.app[data-chrome="off"]{--pt:0px; --pb:0px; --pl:0px}
+.app[data-domain="music"]{--accent:var(--music)}
+.app[data-domain="safety"]{--accent:var(--safety)}
+
+.stage{position:absolute;inset:0;overflow:hidden;background:var(--ink)}
+.panel{
+  position:absolute;inset:0;display:none;
+  padding:var(--pt) 0 var(--pb) var(--pl);
+  transition:padding .26s cubic-bezier(.4,0,.2,1);
+}
+.panel[data-active]{display:grid}
+
+/* ── 버튼 레이어 (자동 숨김) ─────────────────────────── */
+.chrome{
+  position:fixed;z-index:20;
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  transition:transform .26s cubic-bezier(.4,0,.2,1),opacity .18s ease;
+}
+.app[data-chrome="off"] .chrome{opacity:0;pointer-events:none}
+
+.topbar{
+  top:0;left:0;right:0;height:54px;
+  display:flex;align-items:center;gap:14px;padding:0 64px 0 18px;
+  border-bottom:1px solid var(--line);
+}
+.app[data-chrome="off"] .topbar{transform:translateY(-100%)}
+
+.rail{
+  top:54px;bottom:48px;left:0;width:224px;
+  border-right:1px solid var(--line);
+  padding:12px 10px;
+  display:flex;flex-direction:column;gap:3px;overflow:hidden;
+}
+.app[data-chrome="off"] .rail{transform:translateX(-100%)}
+
+.statusbar{
+  bottom:0;left:0;right:0;height:48px;
+  display:flex;align-items:center;gap:12px;padding:0 14px;
+  border-top:1px solid var(--line);overflow:hidden;
+}
+.app[data-chrome="off"] .statusbar{transform:translateY(100%)}
+
+.tabbar{display:none}
+
+/* ── 상단 ────────────────────────────────────────────── */
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+.brand b{font-family:var(--serif);font-weight:700;font-size:19px;letter-spacing:.02em}
+.brand span{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend{margin-left:auto;display:flex;gap:16px;color:var(--muted);flex:none}
+.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.legend .m i{background:var(--music)}
+.legend .s i{background:var(--safety)}
+
+/* ── 레일 버튼 ───────────────────────────────────────── */
+.rail-label{color:var(--muted);padding:14px 8px 6px;border-top:1px solid var(--line);margin-top:9px}
+.rail-label.first{border-top:0;margin-top:0;padding-top:2px}
+.navbtn{
+  display:grid;grid-template-columns:24px 1fr;align-items:center;gap:10px;
+  padding:9px;border-radius:4px;text-align:left;
+  transition:background .16s ease;
+}
+.navbtn:hover{background:var(--ink-3)}
+.navbtn .key{
+  font-family:var(--mono);font-size:11px;
+  border:1px solid var(--line);border-radius:3px;padding:2px 0;
+  text-align:center;color:var(--muted);
+  transition:border-color .16s ease,color .16s ease;
+}
+.navbtn .t{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.navbtn[aria-current="true"]{background:var(--ink-3)}
+.navbtn[aria-current="true"] .key{color:var(--dot);border-color:var(--dot)}
+.navbtn[aria-current="true"] .t{font-weight:600}
+.navbtn[data-dom="music"]{--dot:var(--music)}
+.navbtn[data-dom="safety"]{--dot:var(--safety)}
+.navbtn[data-dom="none"]{--dot:var(--paper)}
+
+/* ── 허브 (2×2 보드) ─────────────────────────────────── */
+.hub{
+  grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;
+  padding:calc(var(--pt) + 10px) 10px calc(var(--pb) + 10px) calc(var(--pl) + 10px);
+}
+.tile{
+  position:relative;overflow:hidden;border-radius:3px;
+  background:var(--ink-2);text-align:left;
+}
+.tile::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:3px;z-index:3;
+  background:var(--dot);transition:height .2s ease;
+}
+.tile[data-dom="music"]{--dot:var(--music)}
+.tile[data-dom="safety"]{--dot:var(--safety)}
+.tile:hover::before{height:6px}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5;
+  transition:opacity .25s ease,transform .35s ease}
+.tile:hover img{opacity:.72;transform:scale(1.03)}
+.tile .mark{position:absolute;inset:0;display:grid;place-items:center;opacity:.5;transition:opacity .25s ease}
+.tile:hover .mark{opacity:.85}
+.tile .veil{position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(14,31,30,.15) 0%,rgba(14,31,30,.55) 45%,rgba(14,31,30,.94) 100%)}
+.tile .cap{position:absolute;inset:auto 0 0 0;padding:14px 16px 15px;z-index:2}
+.tile .eyebrow{display:block;color:var(--dot);margin-bottom:5px}
+.tile .ttl{display:block;font-family:var(--serif);font-weight:700;font-size:22px;
+  margin-bottom:4px;letter-spacing:.01em}
+.tile .desc{color:var(--muted);font-size:12.5px;line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ── 영상 / 웹 ───────────────────────────────────────── */
+.panel--video video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.panel--web iframe{width:100%;height:100%;border:0;display:block;background:var(--ink)}
+
+/* ── 안내 상태 ───────────────────────────────────────── */
+.notice{
+  position:absolute;inset:0;display:none;place-content:center;justify-items:center;
+  gap:12px;padding:28px;text-align:center;background:var(--ink);z-index:4;
+}
+.notice[data-show]{display:grid}
+.notice h3{font-family:var(--serif);font-size:19px;margin:0}
+.notice p{margin:0;color:var(--muted);font-size:13.5px;max-width:46ch}
+.notice code{font-family:var(--mono);font-size:12px;background:var(--ink-3);
+  padding:2px 6px;border-radius:3px;color:var(--paper)}
+.spin{width:22px;height:22px;border:2px solid var(--line);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── 하단 상태줄 ─────────────────────────────────────── */
+.meta{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actions{margin-left:auto;display:flex;gap:6px;flex:none}
+.act{
+  border:1px solid var(--line);border-radius:4px;padding:5px 11px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.05em;
+  transition:border-color .16s ease,background .16s ease;
+}
+.act:hover{border-color:var(--accent);background:var(--ink-3)}
+.act[hidden]{display:none}
+
+/* ── 항상 남아 있는 손잡이 ───────────────────────────── */
+.handle{
+  position:fixed;top:11px;right:14px;z-index:40;
+  width:34px;height:34px;border-radius:50%;
+  border:1px solid var(--line);background:var(--glass);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  display:grid;place-items:center;
+  opacity:.42;transition:opacity .2s ease,border-color .2s ease;
+}
+.handle:hover,.handle:focus-visible{opacity:1;border-color:var(--accent)}
+.handle svg{display:block}
+.handle .bar{transition:transform .26s cubic-bezier(.4,0,.2,1)}
+.app[data-chrome="off"] .handle .b1{transform:translateY(3px)}
+.app[data-chrome="off"] .handle .b3{transform:translateY(-3px)}
+
+/* ── 첫 안내 토스트 ──────────────────────────────────── */
+.toast{
+  position:fixed;left:50%;bottom:calc(var(--pb) + 16px);transform:translateX(-50%);
+  z-index:35;padding:9px 15px;border-radius:20px;
+  border:1px solid var(--line);background:var(--glass);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  font-size:12.5px;color:var(--paper);white-space:nowrap;
+  opacity:0;pointer-events:none;transition:opacity .3s ease,bottom .26s ease;
+}
+.toast[data-show]{opacity:1}
+
+/* ── 모바일 ──────────────────────────────────────────── */
+@media (max-width:860px){
+  .app{--pt:50px; --pb:100px; --pl:0px}
+  .app[data-chrome="off"]{--pt:0px; --pb:0px; --pl:0px}
+  .topbar{height:50px;padding:0 58px 0 14px}
+  .brand b{font-size:17px}
+  .brand span,.legend{display:none}
+  .rail{display:none}
+  .statusbar{bottom:62px;height:38px;padding:0 12px;border-top:1px solid var(--line)}
+  .app[data-chrome="off"] .statusbar{transform:translateY(calc(100% + 62px))}
+  .tabbar{
+    display:grid;grid-template-columns:repeat(5,1fr);
+    bottom:0;left:0;right:0;height:62px;
+    border-top:1px solid var(--line);
+  }
+  .app[data-chrome="off"] .tabbar{transform:translateY(100%)}
+  .tabbtn{
+    display:grid;place-content:center;justify-items:center;gap:5px;
+    padding:6px 2px;font-size:10.5px;line-height:1.2;color:var(--muted);
+    border-right:1px solid var(--line);
+  }
+  .tabbtn:last-child{border-right:0}
+  .tabbtn .pip{width:6px;height:6px;border-radius:50%;background:var(--line)}
+  .tabbtn[aria-current="true"]{color:var(--paper);background:var(--ink-3)}
+  .tabbtn[aria-current="true"] .pip{background:var(--dot)}
+  .tabbtn[data-dom="music"]{--dot:var(--music)}
+  .tabbtn[data-dom="safety"]{--dot:var(--safety)}
+  .tabbtn[data-dom="none"]{--dot:var(--paper)}
+
+  /* 허브: 4행으로 세워 스크롤 없이 채움 */
+  .hub{
+    grid-template-columns:1fr;grid-template-rows:repeat(4,1fr);gap:6px;
+    padding:calc(var(--pt) + 6px) 6px calc(var(--pb) + 6px) 6px;
+  }
+  .tile .ttl{font-size:18px}
+  .tile .desc{-webkit-line-clamp:1}
+  .tile .cap{padding:10px 12px 11px}
+  .tile .veil{background:linear-gradient(90deg,rgba(14,31,30,.94) 0%,rgba(14,31,30,.7) 60%,rgba(14,31,30,.35) 100%)}
+  .handle{top:8px;right:12px}
+  .toast{font-size:11.5px;white-space:normal;max-width:82vw;text-align:center}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-domain="none" data-chrome="on">
+
+  <main class="stage" id="stage">
+
+    <!-- 모아보기 -->
+    <section class="panel hub" id="p-hub" data-active aria-label="자료 모아보기">
+      <button class="tile" data-go="me" data-dom="music">
+        <img src="media/poster_me.jpg" alt="" onerror="this.remove()">
+        <span class="veil"></span>
+        <span class="cap">
+          <span class="eyebrow mono">영상 · 4:10</span>
+          <span class="ttl">ME 프로젝트 우수작품</span>
+          <span class="desc">학생이 작사·작곡한 창작곡을 그림과 함께 엮은 우수작품 모음</span>
+        </span>
+      </button>
+
+      <button class="tile" data-go="morning" data-dom="music">
+        <span class="mark" aria-hidden="true">
+          <svg width="140" height="140" viewBox="0 0 100 100" fill="none" stroke="#57D9B4" stroke-width="2.2" stroke-linecap="round">
+            <path d="M14 70h72"/>
+            <path d="M28 70a22 22 0 0 1 44 0"/>
+            <path d="M50 26v-10M72 40l7-7M28 40l-7-7M84 58h9M7 58h9"/>
+          </svg>
+        </span>
+        <span class="veil"></span>
+        <span class="cap">
+          <span class="eyebrow mono">웹 · 가사 싱크 플레이어</span>
+          <span class="ttl">승평의 아침</span>
+          <span class="desc">가사가 노래에 맞춰 흐르는 학교 창작곡 재생 페이지</span>
+        </span>
+      </button>
+
+      <button class="tile" data-go="signal" data-dom="safety">
+        <span class="mark" aria-hidden="true">
+          <svg width="140" height="140" viewBox="0 0 100 100" fill="none">
+            <rect x="35" y="12" width="30" height="66" rx="9" stroke="#F0A93B" stroke-width="2.2"/>
+            <circle cx="50" cy="29" r="6.5" fill="#F0A93B"/>
+            <circle cx="50" cy="45" r="6.5" stroke="#F0A93B" stroke-width="2"/>
+            <circle cx="50" cy="61" r="6.5" stroke="#F0A93B" stroke-width="2"/>
+            <path d="M50 78v10" stroke="#F0A93B" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="veil"></span>
+        <span class="cap">
+          <span class="eyebrow mono">웹 · 45분 수업</span>
+          <span class="ttl">안전한 마음신호등</span>
+          <span class="desc">학교폭력 예방교육 수업 자료. 슬라이드와 진행 대시보드 포함</span>
+        </span>
+      </button>
+
+      <button class="tile" data-go="gray" data-dom="safety">
+        <img src="media/poster_gray.jpg" alt="" onerror="this.remove()">
+        <span class="veil"></span>
+        <span class="cap">
+          <span class="eyebrow mono">영상 · 5:30</span>
+          <span class="ttl">회색지대</span>
+          <span class="desc">도박 예방교육을 위해 학생들이 직접 연기한 단편 극영화</span>
+        </span>
+      </button>
+    </section>
+
+    <!-- ME 프로젝트 -->
+    <section class="panel panel--video" id="p-me" aria-label="ME 프로젝트 우수작품">
+      <video id="v-me" controls preload="metadata" playsinline poster="media/poster_me.jpg">
+        <source src="media/me_project.mp4" type="video/mp4">
+      </video>
+      <div class="notice" id="n-me">
+        <h3>영상 파일이 아직 없습니다</h3>
+        <p><code>media/me_project.mp4</code> 를 <code>index.html</code> 과 같은 위치의 <code>media</code> 폴더에 올리면 바로 재생됩니다.</p>
+      </div>
+    </section>
+
+    <!-- 승평의 아침 -->
+    <section class="panel panel--web" id="p-morning" aria-label="승평의 아침">
+      <iframe data-src="https://edunity21.github.io/spmorning/player2" title="승평의 아침 재생 페이지"
+              allow="autoplay; fullscreen" loading="lazy"></iframe>
+      <div class="notice" data-show><div class="spin"></div><p>승평의 아침을 불러오는 중</p></div>
+    </section>
+
+    <!-- 마음신호등 -->
+    <section class="panel panel--web" id="p-signal" aria-label="안전한 마음신호등">
+      <iframe data-src="https://edunity21.github.io/safeclass/" title="안전한 마음신호등 수업 자료"
+              allow="fullscreen" loading="lazy"></iframe>
+      <div class="notice" data-show><div class="spin"></div><p>마음신호등 수업 자료를 불러오는 중</p></div>
+    </section>
+
+    <!-- 회색지대 -->
+    <section class="panel panel--video" id="p-gray" aria-label="회색지대">
+      <video id="v-gray" controls preload="metadata" playsinline poster="media/poster_gray.jpg">
+        <source src="media/gray_zone.mp4" type="video/mp4">
+      </video>
+      <div class="notice" id="n-gray">
+        <h3>영상 파일이 아직 없습니다</h3>
+        <p><code>media/gray_zone.mp4</code> 를 <code>index.html</code> 과 같은 위치의 <code>media</code> 폴더에 올리면 바로 재생됩니다.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <header class="topbar chrome">
+    <div class="brand">
+      <b>승평 아카이브</b>
+      <span>음악·창작과 생활·안전, 네 편의 교육자료</span>
+    </div>
+    <div class="legend mono">
+      <span class="m"><i></i>음악·창작</span>
+      <span class="s"><i></i>생활·안전</span>
+    </div>
+  </header>
+
+  <nav class="rail chrome" aria-label="자료 선택">
+    <div class="rail-label mono first">전체</div>
+    <button class="navbtn" data-go="hub" data-dom="none" aria-current="true">
+      <span class="key">0</span><span class="t">네 편 모아보기</span>
+    </button>
+
+    <div class="rail-label mono">음악·창작</div>
+    <button class="navbtn" data-go="me" data-dom="music">
+      <span class="key">1</span><span class="t">ME 프로젝트 우수작품</span>
+    </button>
+    <button class="navbtn" data-go="morning" data-dom="music">
+      <span class="key">2</span><span class="t">승평의 아침</span>
+    </button>
+
+    <div class="rail-label mono">생활·안전</div>
+    <button class="navbtn" data-go="signal" data-dom="safety">
+      <span class="key">3</span><span class="t">안전한 마음신호등</span>
+    </button>
+    <button class="navbtn" data-go="gray" data-dom="safety">
+      <span class="key">4</span><span class="t">회색지대</span>
+    </button>
+  </nav>
+
+  <footer class="statusbar chrome">
+    <span class="meta mono" id="meta">네 편 모아보기 — 카드를 누르거나 숫자키 1–4로 이동</span>
+    <div class="actions">
+      <button class="act" id="act-full" hidden>전체화면</button>
+      <a class="act" id="act-open" href="#" target="_blank" rel="noopener" hidden>새 창에서 열기</a>
+      <button class="act" id="act-home" hidden>모아보기</button>
+    </div>
+  </footer>
+
+  <nav class="tabbar chrome" aria-label="자료 선택">
+    <button class="tabbtn" data-go="hub" data-dom="none" aria-current="true"><span class="pip"></span>모아보기</button>
+    <button class="tabbtn" data-go="me" data-dom="music"><span class="pip"></span>ME작품</button>
+    <button class="tabbtn" data-go="morning" data-dom="music"><span class="pip"></span>승평의아침</button>
+    <button class="tabbtn" data-go="signal" data-dom="safety"><span class="pip"></span>마음신호등</button>
+    <button class="tabbtn" data-go="gray" data-dom="safety"><span class="pip"></span>회색지대</button>
+  </nav>
+
+  <button class="handle" id="handle" aria-pressed="false" title="버튼 숨기기 (H)" aria-label="버튼 숨기기">
+    <svg width="17" height="13" viewBox="0 0 17 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path class="bar b1" d="M1.5 2h14"/>
+      <path class="bar b2" d="M1.5 6.5h14"/>
+      <path class="bar b3" d="M1.5 11h14"/>
+    </svg>
+  </button>
+
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var WORKS = {
+    hub:     {panel:'p-hub',    dom:'none',
+              meta:'네 편 모아보기 — 카드를 누르거나 숫자키 1–4로 이동'},
+    me:      {panel:'p-me',     dom:'music',  video:'v-me',
+              meta:'채널 1 · 음악·창작 · 영상 4:10 — ME 프로젝트 우수작품',
+              open:'media/me_project.mp4', openLabel:'영상 파일 열기'},
+    morning: {panel:'p-morning',dom:'music',
+              meta:'채널 2 · 음악·창작 · 웹 — 승평의 아침',
+              open:'https://edunity21.github.io/spmorning/player2', openLabel:'새 창에서 열기'},
+    signal:  {panel:'p-signal', dom:'safety',
+              meta:'채널 3 · 생활·안전 · 웹 45분 수업 — 안전한 마음신호등',
+              open:'https://edunity21.github.io/safeclass/', openLabel:'새 창에서 열기'},
+    gray:    {panel:'p-gray',   dom:'safety', video:'v-gray',
+              meta:'채널 4 · 생활·안전 · 영상 5:30 — 회색지대',
+              open:'media/gray_zone.mp4', openLabel:'영상 파일 열기'}
+  };
+  var ORDER = ['hub','me','morning','signal','gray'];
+
+  var app     = document.getElementById('app');
+  var metaEl  = document.getElementById('meta');
+  var actFull = document.getElementById('act-full');
+  var actOpen = document.getElementById('act-open');
+  var actHome = document.getElementById('act-home');
+  var handle  = document.getElementById('handle');
+  var toastEl = document.getElementById('toast');
+  var current = 'hub';
+
+  /* ── 버튼 자동 숨김 ────────────────────────────────── */
+  var IDLE = 3200, IDLE_PLAY = 1600;
+  var locked = false;      /* 손잡이로 잠근 몰입 모드 */
+  var overChrome = false;  /* 버튼 위에 커서가 있으면 숨기지 않음 */
+  var timer = null;
+  var hinted = false;
+
+  function chromeOn(){ app.setAttribute('data-chrome','on'); }
+  function chromeOff(){ app.setAttribute('data-chrome','off'); }
+
+  function idle(ms){
+    clearTimeout(timer);
+    if(locked || current === 'hub' || overChrome) return;   /* 모아보기에서는 늘 보인다 */
+    timer = setTimeout(chromeOff, ms || IDLE);
+  }
+  /* 사용자가 움직이면 다시 보인다 */
+  function wake(){
+    if(locked) return;
+    chromeOn();
+    idle();
+  }
+
+  ['mousemove','pointerdown','wheel','touchstart','focusin'].forEach(function(ev){
+    document.addEventListener(ev, wake, {passive:true});
+  });
+
+  document.querySelectorAll('.chrome').forEach(function(el){
+    el.addEventListener('mouseenter', function(){ overChrome = true; clearTimeout(timer); });
+    el.addEventListener('mouseleave', function(){ overChrome = false; idle(); });
+  });
+
+  function setLocked(v){
+    locked = v;
+    handle.setAttribute('aria-pressed', v ? 'true' : 'false');
+    var label = v ? '버튼 보이기' : '버튼 숨기기';
+    handle.setAttribute('aria-label', label);
+    handle.title = label + ' (H)';
+    if(v){ clearTimeout(timer); chromeOff(); }
+    else { chromeOn(); idle(); }
+  }
+  handle.addEventListener('click', function(e){ e.stopPropagation(); setLocked(!locked); });
+
+  function toast(msg, ms){
+    toastEl.textContent = msg;
+    toastEl.setAttribute('data-show','');
+    setTimeout(function(){ toastEl.removeAttribute('data-show'); }, ms || 4200);
+  }
+
+  /* ── 영상 파일 누락 안내 ───────────────────────────── */
+  ['me','gray'].forEach(function(id){
+    var v = document.getElementById(WORKS[id].video);
+    var n = document.getElementById('n-' + id);
+    function fail(){ n.setAttribute('data-show',''); }
+    v.addEventListener('error', fail, true);
+    v.querySelector('source').addEventListener('error', fail);
+    /* 재생이 시작되면 버튼을 조금 더 빨리 감춘다 */
+    v.addEventListener('play', function(){ idle(IDLE_PLAY); });
+  });
+
+  /* ── iframe: 들어갈 때 켜고 나갈 때 끈다 ───────────── */
+  function mountFrame(panel){
+    var f = panel.querySelector('iframe');
+    if(!f || f.src) return;
+    var note = panel.querySelector('.notice');
+    f.addEventListener('load', function(){ if(note) note.removeAttribute('data-show'); }, {once:true});
+    f.src = f.getAttribute('data-src');
+  }
+  function unmountFrame(panel){
+    var f = panel.querySelector('iframe');
+    if(!f || !f.src) return;
+    f.removeAttribute('src');
+    var note = panel.querySelector('.notice');
+    if(note) note.setAttribute('data-show','');
+  }
+
+  /* ── 화면 전환 ─────────────────────────────────────── */
+  function go(id){
+    if(!WORKS[id]) id = 'hub';
+    var prev = WORKS[current];
+    var prevPanel = document.getElementById(prev.panel);
+    prevPanel.removeAttribute('data-active');
+    if(prev.video) document.getElementById(prev.video).pause();
+    unmountFrame(prevPanel);
+
+    var w = WORKS[id];
+    var panel = document.getElementById(w.panel);
+    panel.setAttribute('data-active','');
+    mountFrame(panel);
+
+    app.setAttribute('data-domain', w.dom);
+    metaEl.textContent = w.meta;
+
+    actFull.hidden = !w.video;
+    actHome.hidden = (id === 'hub');
+    if(w.open){
+      actOpen.hidden = false;
+      actOpen.href = w.open;
+      actOpen.textContent = w.openLabel;
+    } else {
+      actOpen.hidden = true;
+    }
+
+    document.querySelectorAll('[data-go]').forEach(function(b){
+      if(b.classList.contains('tile')) return;
+      b.setAttribute('aria-current', b.getAttribute('data-go') === id ? 'true' : 'false');
+    });
+
+    current = id;
+    if(location.hash.slice(1) !== id) history.replaceState(null,'','#'+id);
+
+    if(id === 'hub'){ if(!locked) chromeOn(); clearTimeout(timer); }
+    else {
+      if(!locked) chromeOn();
+      idle();
+      if(!hinted){
+        hinted = true;
+        toast('잠시 뒤 버튼이 숨습니다. 화면을 움직이거나 누르면 다시 나타납니다.', 5200);
+      }
+    }
+  }
+
+  document.querySelectorAll('[data-go]').forEach(function(b){
+    b.addEventListener('click', function(){ go(b.getAttribute('data-go')); });
+  });
+
+  actHome.addEventListener('click', function(){ go('hub'); });
+  actFull.addEventListener('click', function(){
+    var w = WORKS[current];
+    if(!w.video) return;
+    var v = document.getElementById(w.video);
+    if(v.requestFullscreen) v.requestFullscreen();
+    else if(v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+  });
+
+  /* ── 키보드 ────────────────────────────────────────── */
+  document.addEventListener('keydown', function(e){
+    if(e.metaKey || e.ctrlKey || e.altKey) return;
+    var t = e.target;
+    if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+
+    if(e.key === 'Escape'){ if(locked) setLocked(false); go('hub'); return; }
+    if(e.key === 'h' || e.key === 'H'){ e.preventDefault(); setLocked(!locked); return; }
+    var n = parseInt(e.key, 10);
+    if(!isNaN(n) && n >= 0 && n <= 4){ e.preventDefault(); go(ORDER[n]); }
+  });
+
+  go(location.hash.slice(1) || 'hub');
+})();
+</script>
+</body>
+</html>
