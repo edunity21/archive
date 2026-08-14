@@ -163,6 +163,8 @@ a{color:inherit}
 .notice p{margin:0;color:var(--muted);font-size:13.5px;max-width:46ch}
 .notice code{font-family:var(--mono);font-size:12px;background:var(--ink-3);
   padding:2px 6px;border-radius:3px;color:var(--paper)}
+.notice .tried{font-size:11px;color:var(--muted);max-width:60ch;line-height:1.7;
+  text-transform:none;letter-spacing:0;word-break:break-all}
 .spin{width:22px;height:22px;border:2px solid var(--line);border-top-color:var(--accent);
   border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -315,12 +317,12 @@ a{color:inherit}
 
     <!-- ME 프로젝트 -->
     <section class="panel panel--video" id="p-me" aria-label="ME 프로젝트 우수작품">
-      <video id="v-me" controls preload="metadata" playsinline poster="media/poster_me.jpg">
-        <source src="media/me_project.mp4" type="video/mp4">
-      </video>
+      <video id="v-me" controls preload="metadata" playsinline poster="media/poster_me.jpg"></video>
       <div class="notice" id="n-me">
-        <h3>영상 파일이 아직 없습니다</h3>
-        <p><code>media/me_project.mp4</code> 를 <code>index.html</code> 과 같은 위치의 <code>media</code> 폴더에 올리면 바로 재생됩니다.</p>
+        <h3>영상 파일을 찾지 못했습니다</h3>
+        <p>아래 경로를 모두 확인했습니다. 파일 이름이 <code>me_project.mp4</code> 인지,
+           <code>media</code> 폴더 안에 있는지 확인해 주세요.</p>
+        <p class="tried mono"></p>
       </div>
     </section>
 
@@ -340,12 +342,12 @@ a{color:inherit}
 
     <!-- 회색지대 -->
     <section class="panel panel--video" id="p-gray" aria-label="회색지대">
-      <video id="v-gray" controls preload="metadata" playsinline poster="media/poster_gray.jpg">
-        <source src="media/gray_zone.mp4" type="video/mp4">
-      </video>
+      <video id="v-gray" controls preload="metadata" playsinline poster="media/poster_gray.jpg"></video>
       <div class="notice" id="n-gray">
-        <h3>영상 파일이 아직 없습니다</h3>
-        <p><code>media/gray_zone.mp4</code> 를 <code>index.html</code> 과 같은 위치의 <code>media</code> 폴더에 올리면 바로 재생됩니다.</p>
+        <h3>영상 파일을 찾지 못했습니다</h3>
+        <p>아래 경로를 모두 확인했습니다. 파일 이름이 <code>gray_zone.mp4</code> 인지,
+           <code>media</code> 폴더 안에 있는지 확인해 주세요.</p>
+        <p class="tried mono"></p>
       </div>
     </section>
 
@@ -492,13 +494,62 @@ a{color:inherit}
     setTimeout(function(){ toastEl.removeAttribute('data-show'); }, ms || 4200);
   }
 
-  /* ── 영상 파일 누락 안내 ───────────────────────────── */
-  ['me','gray'].forEach(function(id){
+  /* ── 영상 불러오기 ─────────────────────────────────────
+     이름이 조금 달라도(공백·대문자·한글 원본명) 찾아내고,
+     끝까지 못 찾으면 시도한 경로를 화면에 보여 준다. */
+  var CANDIDATES = {
+    me: ['media/me_project.mp4','media/me project.mp4','media/me-project.mp4',
+         'me_project.mp4','media/ME_프로젝트_우수작품.mp4'],
+    gray: ['media/gray_zone.mp4','media/gray zone.mp4','media/gray-zone.mp4',
+           'gray_zone.mp4','media/회색지대_도박예방교육_.mp4']
+  };
+  var POSTERS = {
+    me: ['media/poster_me.jpg','media/poster me.jpg','poster_me.jpg'],
+    gray: ['media/poster_gray.jpg','media/poster gray.jpg','poster_gray.jpg']
+  };
+  var loaded = {};
+
+  function loadVideo(id){
+    if(loaded[id]) return;
+    loaded[id] = true;
+
     var v = document.getElementById(WORKS[id].video);
     var n = document.getElementById('n-' + id);
-    function fail(){ n.setAttribute('data-show',''); }
-    v.addEventListener('error', fail, true);
-    v.querySelector('source').addEventListener('error', fail);
+    var list = CANDIDATES[id], i = 0, tried = [];
+
+    function ok(){
+      v.onerror = null;
+      n.removeAttribute('data-show');
+    }
+    function next(){
+      if(i >= list.length){
+        n.querySelector('.tried').textContent = tried.join('  ·  ');
+        n.setAttribute('data-show','');
+        return;
+      }
+      var url = list[i++];
+      tried.push(url);
+      v.onerror = next;
+      v.src = url;
+      v.load();
+    }
+    v.addEventListener('loadedmetadata', ok, {once:true});
+    next();
+
+    /* 표지도 이름이 다를 수 있으니 순서대로 확인 */
+    var pl = POSTERS[id], pi = 0;
+    (function tryPoster(){
+      if(pi >= pl.length){ v.removeAttribute('poster'); return; }
+      var url = pl[pi++];
+      var probe = new Image();
+      probe.onload = function(){ v.poster = url; };
+      probe.onerror = tryPoster;
+      probe.src = url;
+    })();
+  }
+
+  ['me','gray'].forEach(function(id){
+    var v = document.getElementById(WORKS[id].video);
     /* 재생이 시작되면 버튼을 조금 더 빨리 감춘다 */
     v.addEventListener('play', function(){ idle(IDLE_PLAY); });
   });
@@ -532,6 +583,7 @@ a{color:inherit}
     var panel = document.getElementById(w.panel);
     panel.setAttribute('data-active','');
     mountFrame(panel);
+    if(w.video) loadVideo(id);
 
     app.setAttribute('data-domain', w.dom);
     metaEl.textContent = w.meta;
